@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dzikr Pagi & Sore</title>
+<meta name="claude:search" content="Aplikasi web untuk membaca dan menghitung dzikr pagi dan sore dalam bahasa Arab dengan terjemahan Indonesia. Pengguna mengetuk tombol hitung, pindah antar bacaan, mengatur ukuran huruf Arab, dan melihat daftar bacaan. Tampilan ramah HP. Dikenal juga sebagai wirid pagi sore atau zikir pagi petang.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1e1b;--card:#16302b;--ink:#e8f3ef;--muted:#9bb8b0;--gold:#d9b45a;--accent:#2fb38a;--line:#24453e}
+@media (prefers-color-scheme: light){:root{--bg:#f5f2ea;--card:#ffffff;--ink:#1d2b28;--muted:#5d7069;--gold:#9a7420;--accent:#1f8c6a;--line:#e0dccf}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 150px}
+.bbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;z-index:5}
+.bbar .btn{width:100%;padding:12px 6px;font-size:.85rem}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tools .btn{width:100%;padding:10px 4px;text-align:center}
+.list{display:none;position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:16px}
+.list.open{display:block}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:600}
+#items{display:grid;gap:6px}
+header{text-align:center;padding:12px 0 4px}
+h1{font-size:1.3rem;margin:0}
+.date{color:var(--muted);font-size:.85rem;margin-top:4px}
+.tabs{display:flex;gap:8px;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;padding:10px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:600;cursor:pointer;font-size:.95rem}
+.tabs button.on{background:var(--accent);color:#fff}
+.overall{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.overall span{white-space:nowrap}
+.bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
+.title{font-weight:600;font-size:1.05rem;margin-top:6px}
+.ar{font-family:Amiri,'Traditional Arabic',serif;font-size:var(--fs,1.6rem);line-height:2.2;text-align:right;direction:rtl;margin:14px 0;color:var(--ink)}
+.lat{font-style:italic;color:var(--gold);margin:6px 0;line-height:1.6;font-size:.92rem}
+.idn{line-height:1.6;margin:8px 0}
+.src{font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;line-height:1.5}
+.tap{width:96px;height:96px;border-radius:50%;border:3px solid var(--accent);background:transparent;color:var(--ink);font-size:1.8rem;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-tap-highlight-color:transparent}
+.tap small{font-size:.8rem;font-weight:400;color:var(--muted)}
+.tap:active{transform:scale(.97)}
+.tap.done{border-color:var(--gold);color:var(--gold)}
+.btn{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:.9rem}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:.9rem}
+.item.cur{border-color:var(--accent)}
+.item .n{width:26px;height:26px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0}
+.item.done .n{background:var(--gold);color:#fff}
+.item .t{flex:1}
+.item .c{color:var(--muted);font-size:.8rem}
+.foot{text-align:center;color:var(--muted);font-size:.75rem;margin:24px 0 8px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:96px;z-index:30;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;font-size:.9rem}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Dzikr Pagi & Sore</h1>
+    <div class="date" id="today"></div>
+  </header>
+  <div class="tabs">
+    <button id="tabPagi">Dzikr Pagi</button>
+    <button id="tabSore">Dzikr Sore</button>
+  </div>
+  <div class="overall"><span id="overallTxt"></span><div class="bar"><i id="overallBar"></i></div></div>
+  <div class="tools">
+    <button class="btn" id="fsDown">A−</button>
+    <button class="btn" id="fsUp">A+</button>
+    <button class="btn" id="resetBtn">Ulangi</button>
+    <button class="btn" id="openList">Daftar</button>
+  </div>
+  <div class="card" id="card"></div>
+  <div class="list" id="list"><div class="sheetHead"><span>Daftar dzikr</span><button class="btn" id="closeList">Tutup</button></div><div id="items"></div></div>
+  <div class="bbar" id="bar"></div>
+  <div class="foot">
+    Dzikr pagi: setelah Subuh hingga sebelum Dzuhur. Dzikr sore: setelah Ashar hingga malam.<br>
+    Progres tersimpan di perangkat ini dan di-reset otomatis setiap hari.<br>
+    Cocokkan lafaz dengan Hisnul Muslim atau sumber terpercaya sebelum dipublikasikan.
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ---------- DATA ----------
+const C = {
+  ayat: {t:"Ayat Kursi", n:1,
+    ar:"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُۥ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+    lat:"Allāhu lā ilāha illā huwal-ḥayyul-qayyūm, lā ta'khudhuhū sinatuw wa lā nawm. Lahū mā fis-samāwāti wa mā fil-arḍ. Man dhal-ladhī yashfa'u 'indahū illā bi'idhnih. Ya'lamu mā bayna aydīhim wa mā khalfahum, wa lā yuḥīṭūna bisyai'in min 'ilmihī illā bimā syā'. Wasi'a kursiyyuhus-samāwāti wal-arḍ, wa lā ya'ūduhū ḥifẓuhumā, wa huwal-'aliyyul-'aẓīm.",
+    idn:"Allah, tidak ada Tuhan selain Dia, Yang Mahahidup, Yang terus mengurus makhluk-Nya. Tidak mengantuk dan tidak tidur. Milik-Nya apa yang ada di langit dan di bumi. Tidak ada yang dapat memberi syafaat di sisi-Nya tanpa izin-Nya. Dia mengetahui apa yang di hadapan dan di belakang mereka, dan mereka tidak mengetahui sesuatu dari ilmu-Nya melainkan apa yang Dia kehendaki. Kursi-Nya meliputi langit dan bumi; dan Dia tidak merasa berat memelihara keduanya. Dan Dia Mahatinggi lagi Mahabesar.",
+    src:"QS. Al-Baqarah: 255. Siapa membacanya di pagi hari, ia dijaga dari gangguan hingga sore (HR. An-Nasa'i)."},
+  ikhlas: {t:"Al-Ikhlas", n:3,
+    ar:"قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌ",
+    lat:"Qul huwallāhu aḥad. Allāhuṣ-ṣamad. Lam yalid wa lam yūlad. Wa lam yakul lahū kufuwan aḥad.",
+    idn:"Katakanlah: Dialah Allah, Yang Maha Esa. Allah tempat meminta segala sesuatu. Dia tidak beranak dan tidak diperanakkan. Dan tidak ada sesuatu pun yang setara dengan Dia.",
+    src:"QS. Al-Ikhlas. Dibaca 3x pagi dan sore, cukup baginya dari segala sesuatu (HR. Abu Dawud, At-Tirmidzi)."},
+  falaq: {t:"Al-Falaq", n:3,
+    ar:"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+    lat:"Qul a'ūdhu bi rabbil-falaq. Min syarri mā khalaq. Wa min syarri ghāsiqin idhā waqab. Wa min syarrin-naffāthāti fil-'uqad. Wa min syarri ḥāsidin idhā ḥasad.",
+    idn:"Katakanlah: Aku berlindung kepada Tuhan yang menguasai subuh, dari kejahatan makhluk-Nya, dari kejahatan malam apabila telah gelap gulita, dari kejahatan tukang sihir yang meniup pada buhul-buhul, dan dari kejahatan orang yang dengki apabila ia dengki.",
+    src:"QS. Al-Falaq. Dibaca 3x pagi dan sore, cukup baginya dari segala sesuatu (HR. Abu Dawud, At-Tirmidzi)."},
+  nas: {t:"An-Nas", n:3,
+    ar:"قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ",
+    lat:"Qul a'ūdhu bi rabbin-nās. Malikin-nās. Ilāhin-nās. Min syarril-waswāsil-khannās. Alladhī yuwaswisu fī ṣudūrin-nās. Minal-jinnati wan-nās.",
+    idn:"Katakanlah: Aku berlindung kepada Tuhan manusia, Raja manusia, Sembahan manusia, dari kejahatan bisikan setan yang bersembunyi, yang membisikkan ke dalam dada manusia, dari golongan jin dan manusia.",
+    src:"QS. An-Nas. Dibaca 3x pagi dan sore, cukup baginya dari segala sesuatu (HR. Abu Dawud, At-Tirmidzi)."},
+  hayy: {t:"Ya Hayyu Ya Qayyum", n:1,
+    ar:"يَا حَيُّ يَا قَيُّومُ، بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ",
+    lat:"Yā Ḥayyu yā Qayyūm, birahmatika astaghīth. Aṣliḥ lī sya'nī kullahu, wa lā takilnī ilā nafsī ṭarfata 'ayn.",
+    idn:"Wahai Yang Maha Hidup, Wahai Yang Maha Mengurus, dengan rahmat-Mu aku memohon pertolongan. Perbaikilah seluruh urusanku dan jangan serahkan aku kepada diriku sendiri walau sekejap mata.",
+    src:"HR. An-Nasa'i dan Al-Hakim."},
+  hasbi: {t:"Hasbiyallah", n:7,
+    ar:"حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+    lat:"Ḥasbiyallāhu lā ilāha illā huwa, 'alayhi tawakkaltu, wa huwa rabbul-'arshil-'aẓīm.",
+    idn:"Cukuplah Allah bagiku, tidak ada Tuhan selain Dia. Hanya kepada-Nya aku bertawakal, dan Dia Tuhan 'Arsy yang agung.",
+    src:"HR. Abu Dawud. Barang siapa membacanya 7x, Allah mencukupkan urusannya di dunia dan akhirat."},
+  bismillah: {t:"Perlindungan dengan nama Allah", n:3,
+    ar:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+    lat:"Bismillāhil-ladhī lā yaḍurru ma'a ismihī syai'un fil-arḍi wa lā fis-samā'i wa huwas-samī'ul-'alīm.",
+    idn:"Dengan nama Allah yang tidak ada sesuatu pun di bumi dan di langit yang membahayakan bersama nama-Nya, dan Dia Maha Mendengar lagi Maha Mengetahui.",
+    src:"HR. Abu Dawud dan At-Tirmidzi. Dibaca 3x, tidak akan ditimpa musibah mendadak."},
+  ridha: {t:"Ridha kepada Allah", n:3,
+    ar:"رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا",
+    lat:"Raḍītu billāhi rabbā, wa bil-islāmi dīnā, wa bi Muḥammadin ṣallallāhu 'alayhi wa sallama nabiyyā.",
+    idn:"Aku ridha Allah sebagai Tuhanku, Islam sebagai agamaku, dan Muhammad ﷺ sebagai nabiku.",
+    src:"HR. Abu Dawud, At-Tirmidzi, An-Nasa'i. Barang siapa membacanya, Allah berjanji meridhainya."},
+  sayyid: {t:"Sayyidul Istighfar", n:1,
+    ar:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+    lat:"Allāhumma anta rabbī, lā ilāha illā anta, khalaqtanī wa ana 'abduka, wa ana 'alā 'ahdika wa wa'dika mastaṭa'tu. A'ūdhu bika min syarri mā ṣana'tu. Abū'u laka bini'matika 'alayya, wa abū'u bidhanbī faghfir lī, fa innahū lā yaghfirudh-dhunūba illā anta.",
+    idn:"Ya Allah, Engkau Tuhanku, tidak ada Tuhan selain Engkau. Engkau yang menciptakanku, dan aku hamba-Mu. Aku berpegang pada janji-Mu semampuku. Aku berlindung kepada-Mu dari kejahatan perbuatanku. Aku mengakui nikmat-Mu atasku dan mengakui dosaku, maka ampunilah aku, sesungguhnya tidak ada yang mengampuni dosa selain Engkau.",
+    src:"HR. Al-Bukhari. Siapa membacanya dengan yakin lalu meninggal pada hari itu, ia termasuk penghuni surga."},
+  shalawat: {t:"Shalawat kepada Nabi", n:10,
+    ar:"اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+    lat:"Allāhumma ṣalli wa sallim 'alā nabiyyinā Muḥammad.",
+    idn:"Ya Allah, limpahkanlah shalawat dan salam kepada Nabi kami Muhammad.",
+    src:"Barang siapa bershalawat kepada Nabi 10x pagi dan sore, ia berhak mendapat syafaat beliau (HR. Ath-Thabarani)."},
+  istighfar: {t:"Istighfar", n:100,
+    ar:"أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+    lat:"Astaghfirullāha wa atūbu ilayh.",
+    idn:"Aku memohon ampun kepada Allah dan bertaubat kepada-Nya.",
+    src:"Dianjurkan 100x pagi dan sore (HR. Bukhari dan Muslim)."},
+  tasbih: {t:"Tasbih", n:100,
+    ar:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+    lat:"Subḥānallāhi wa biḥamdih.",
+    idn:"Maha Suci Allah dan segala puji bagi-Nya.",
+    src:"Barang siapa membacanya 100x, dosanya diampuni meski sebanyak buih di lautan (HR. Muslim)."},
+  tahlil: {t:"Tahlil", n:10,
+    ar:"لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+    lat:"Lā ilāha illallāhu waḥdahū lā syarīka lah, lahul-mulku wa lahul-ḥamdu wa huwa 'alā kulli syai'in qadīr.",
+    idn:"Tidak ada Tuhan selain Allah semata, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan segala puji, dan Dia Mahakuasa atas segala sesuatu.",
+    src:"Barang siapa membacanya 10x, seolah memerdekakan 4 budak keturunan Nabi Ismail (HR. Bukhari dan Muslim)."},
+  afiat: {t:"Afiat dunia dan akhirat", n:1,
+    ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي",
+    lat:"Allāhumma innī as'alukal-'afwa wal-'āfiyata fid-dunyā wal-ākhirah. Allāhumma innī as'alukal-'afwa wal-'āfiyata fī dīnī wa dunyāya wa ahlī wa mālī. Allāhummastur 'awrātī, wa āmin rawʿātī. Allāhummaḥfaẓnī min bayni yadayya, wa min khalfī, wa 'an yamīnī, wa 'an syimālī, wa min fawqī. Wa a'ūdhu bi'aẓamatika an ughtāla min taḥtī.",
+    idn:"Ya Allah, aku memohon ampunan dan keselamatan (afiat) di dunia dan akhirat. Ya Allah, aku memohon ampunan dan keselamatan dalam agama, dunia, keluarga, dan hartaku. Ya Allah, tutupilah auratku dan amankanlah rasa takutku. Jagalah aku dari arah depan, belakang, kanan, kiri, dan atas. Aku berlindung dengan keagungan-Mu dari diserang dari arah bawahku.",
+    src:"HR. Abu Dawud dan Ibnu Majah."},
+  afiatBadan: {t:"Afiat badan, pendengaran, penglihatan", n:3,
+    ar:"اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ",
+    lat:"Allāhumma 'āfinī fī badanī. Allāhumma 'āfinī fī sam'ī. Allāhumma 'āfinī fī baṣarī. Lā ilāha illā anta.",
+    idn:"Ya Allah, sehatkanlah badanku. Ya Allah, sehatkanlah pendengaranku. Ya Allah, sehatkanlah penglihatanku. Tidak ada Tuhan selain Engkau.",
+    src:"HR. Abu Dawud dan An-Nasa'i."},
+  kufrFaqr: {t:"Perlindungan dari kufur, fakir, dan siksa kubur", n:3,
+    ar:"اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ، وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ",
+    lat:"Allāhumma innī a'ūdhu bika minal-kufri wal-faqr, wa a'ūdhu bika min 'adhābil-qabr. Lā ilāha illā anta.",
+    idn:"Ya Allah, aku berlindung kepada-Mu dari kekufuran dan kefakiran, dan aku berlindung kepada-Mu dari siksa kubur. Tidak ada Tuhan selain Engkau.",
+    src:"HR. Abu Dawud dan An-Nasa'i."}
+};
+
+const PAGI_ONLY = {
+  doaPagi: {t:"Pujian pagi", n:1,
+    ar:"أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+    lat:"Aṣbaḥnā wa aṣbaḥal-mulku lillāh, walḥamdu lillāh, lā ilāha illallāhu waḥdahū lā syarīka lah, lahul-mulku wa lahul-ḥamdu wa huwa 'alā kulli syai'in qadīr. Rabbi as'aluka khaira mā fī hādhal-yawmi wa khaira mā ba'dahū, wa a'ūdhu bika min syarri mā fī hādhal-yawmi wa syarri mā ba'dahū. Rabbi a'ūdhu bika minal-kasali wa sū'il-kibar, Rabbi a'ūdhu bika min 'adhābin fin-nāri wa 'adhābin fil-qabr.",
+    idn:"Kami telah memasuki waktu pagi, dan kerajaan milik Allah. Segala puji bagi Allah. Tidak ada Tuhan selain Allah, Esa, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan segala puji, dan Dia Mahakuasa atas segala sesuatu. Ya Tuhanku, aku memohon kebaikan hari ini dan setelahnya, dan aku berlindung dari keburukannya. Ya Tuhanku, aku berlindung dari malas dan usia tua yang buruk, dari siksa neraka dan siksa kubur.",
+    src:"HR. Muslim."},
+  allahumaPagi: {t:"Doa pagi", n:1,
+    ar:"اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
+    lat:"Allāhumma bika aṣbaḥnā, wa bika amsaynā, wa bika naḥyā, wa bika namūt, wa ilaykan-nushūr.",
+    idn:"Ya Allah, dengan-Mu kami memasuki pagi, dengan-Mu kami memasuki sore, dengan-Mu kami hidup, dengan-Mu kami mati, dan kepada-Mu kebangkitan.",
+    src:"HR. At-Tirmidzi."},
+  persaksianPagi: {t:"Persaksian pagi", n:4,
+    ar:"اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ",
+    lat:"Allāhumma innī aṣbaḥtu ushhiduka, wa ushhidu ḥamalata 'arshika, wa malā'ikataka, wa jamī'a khalqika, annaka antallāhu lā ilāha illā anta waḥdaka lā syarīka lak, wa anna Muḥammadan 'abduka wa rasūluk.",
+    idn:"Ya Allah, aku bersaksi kepada-Mu dan kepada para pemikul 'Arsy-Mu, malaikat-Mu, dan seluruh makhluk-Mu, bahwa Engkaulah Allah, tiada Tuhan selain Engkau, Esa, tiada sekutu bagi-Mu, dan bahwa Muhammad adalah hamba dan utusan-Mu.",
+    src:"HR. Abu Dawud. Barang siapa membacanya 4x, Allah membebaskannya dari api neraka."},
+  fitrahPagi: {t:"Fitrah Islam", n:1,
+    ar:"أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
+    lat:"Aṣbaḥnā 'alā fiṭratil-islām, wa 'alā kalimatil-ikhlāṣ, wa 'alā dīni nabiyyinā Muḥammadin ṣallallāhu 'alayhi wa sallam, wa 'alā millati abīnā Ibrāhīma ḥanīfan muslimā wa mā kāna minal-mushrikīn.",
+    idn:"Kami memasuki pagi di atas fitrah Islam, kalimat ikhlas, agama Nabi kami Muhammad ﷺ, dan agama bapak kami Ibrahim yang lurus lagi berserah diri, dan ia bukan termasuk golongan musyrik.",
+    src:"HR. Ahmad."},
+  ilmu: {t:"Ilmu, rezeki, dan amal", n:1,
+    ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
+    lat:"Allāhumma innī as'aluka 'ilman nāfi'an, wa rizqan ṭayyiban, wa 'amalan mutaqabbalā.",
+    idn:"Ya Allah, aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang baik, dan amal yang diterima.",
+    src:"HR. Ibnu Majah. Dibaca setelah shalat Subuh."}
+};
+
+const SORE_ONLY = {
+  doaSore: {t:"Pujian sore", n:1,
+    ar:"أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+    lat:"Amsaynā wa amsal-mulku lillāh, walḥamdu lillāh, lā ilāha illallāhu waḥdahū lā syarīka lah, lahul-mulku wa lahul-ḥamdu wa huwa 'alā kulli syai'in qadīr. Rabbi as'aluka khaira mā fī hādhihil-laylati wa khaira mā ba'dahā, wa a'ūdhu bika min syarri mā fī hādhihil-laylati wa syarri mā ba'dahā. Rabbi a'ūdhu bika minal-kasali wa sū'il-kibar, Rabbi a'ūdhu bika min 'adhābin fin-nāri wa 'adhābin fil-qabr.",
+    idn:"Kami telah memasuki waktu sore, dan kerajaan milik Allah. Segala puji bagi Allah. Tidak ada Tuhan selain Allah, Esa, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan segala puji, dan Dia Mahakuasa atas segala sesuatu. Ya Tuhanku, aku memohon kebaikan malam ini dan setelahnya, dan aku berlindung dari keburukannya. Ya Tuhanku, aku berlindung dari malas dan usia tua yang buruk, dari siksa neraka dan siksa kubur.",
+    src:"HR. Muslim."},
+  allahumaSore: {t:"Doa sore", n:1,
+    ar:"اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ",
+    lat:"Allāhumma bika amsaynā, wa bika aṣbaḥnā, wa bika naḥyā, wa bika namūt, wa ilaykal-maṣīr.",
+    idn:"Ya Allah, dengan-Mu kami memasuki sore, dengan-Mu kami memasuki pagi, dengan-Mu kami hidup, dengan-Mu kami mati, dan kepada-Mu tempat kembali.",
+    src:"HR. At-Tirmidzi."},
+  persaksianSore: {t:"Persaksian sore", n:4,
+    ar:"اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ",
+    lat:"Allāhumma innī amsaytu ushhiduka, wa ushhidu ḥamalata 'arshika, wa malā'ikataka, wa jamī'a khalqika, annaka antallāhu lā ilāha illā anta waḥdaka lā syarīka lak, wa anna Muḥammadan 'abduka wa rasūluk.",
+    idn:"Ya Allah, aku bersaksi kepada-Mu dan kepada para pemikul 'Arsy-Mu, malaikat-Mu, dan seluruh makhluk-Mu, bahwa Engkaulah Allah, tiada Tuhan selain Engkau, Esa, tiada sekutu bagi-Mu, dan bahwa Muhammad adalah hamba dan utusan-Mu.",
+    src:"HR. Abu Dawud. Barang siapa membacanya 4x, Allah membebaskannya dari api neraka."},
+  fitrahSore: {t:"Fitrah Islam", n:1,
+    ar:"أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
+    lat:"Amsaynā 'alā fiṭratil-islām, wa 'alā kalimatil-ikhlāṣ, wa 'alā dīni nabiyyinā Muḥammadin ṣallallāhu 'alayhi wa sallam, wa 'alā millati abīnā Ibrāhīma ḥanīfan muslimā wa mā kāna minal-mushrikīn.",
+    idn:"Kami memasuki sore di atas fitrah Islam, kalimat ikhlas, agama Nabi kami Muhammad ﷺ, dan agama bapak kami Ibrahim yang lurus lagi berserah diri, dan ia bukan termasuk golongan musyrik.",
+    src:"HR. Ahmad."},
+  kalimat: {t:"Perlindungan dengan kalimat Allah yang sempurna", n:3,
+    ar:"أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+    lat:"A'ūdhu bi kalimātillāhit-tāmmāti min syarri mā khalaq.",
+    idn:"Aku berlindung dengan kalimat-kalimat Allah yang sempurna dari kejahatan makhluk yang Dia ciptakan.",
+    src:"HR. Muslim. Barang siapa membacanya 3x sore hari, tidak akan disengat binatang berbisa malam itu."}
+};
+
+const DZIKR = {
+  pagi: [C.ayat, C.ikhlas, C.falaq, C.nas, PAGI_ONLY.doaPagi, PAGI_ONLY.allahumaPagi, C.sayyid, PAGI_ONLY.persaksianPagi, PAGI_ONLY.fitrahPagi, C.hasbi, C.bismillah, C.ridha, C.hayy, C.tasbih, C.tahlil, C.istighfar, C.shalawat, C.afiat, C.afiatBadan, C.kufrFaqr, PAGI_ONLY.ilmu],
+  sore: [C.ayat, C.ikhlas, C.falaq, C.nas, SORE_ONLY.doaSore, SORE_ONLY.allahumaSore, C.sayyid, SORE_ONLY.persaksianSore, SORE_ONLY.fitrahSore, C.hasbi, C.bismillah, C.ridha, C.hayy, SORE_ONLY.kalimat, C.tasbih, C.tahlil, C.istighfar, C.shalawat, C.afiat, C.afiatBadan, C.kufrFaqr]
+};
+
+// ---------- STATE ----------
+let section = new Date().getHours() < 12 ? 'pagi' : 'sore';
+let idx = 0;
+let counts = {};
+
+const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const storeprefix = () => 'dzikr-' + todayKey() + '-';
+const items = () => DZIKR[section];
+
+function loadCounts() {
+  try { counts = JSON.parse(localStorage.getItem(storePrefix() + section)) || {}; } catch (e) { counts = {}; }
+}
+function saveCounts() {
+  try { localStorage.setItem(storePrefix() + section, JSON.stringify(counts)); } catch (e) {}
+}
+function cleanOldKeys() {
+  try {
+    Object.keys(localStorage).forEach(k => {
+      if (/^dzikr-\d/.test(k) && !k.startsWith(storePrefix())) localStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
+
+// ---------- RENDER ----------
+function render() {
+  const list = items();
+  if (idx >= list.length) idx = list.length - 1;
+  const it = list[idx];
+  const cur = counts[idx] || 0;
+  const done = cur >= it.n;
+
+  document.getElementById('card').innerHTML = `
+    <div class="meta"><span>Dzikr ${idx + 1} dari ${list.length}</span><span>${done ? '✓ Selesai' : ''}</span></div>
+    <div class="title">${it.t}</div>
+    <div class="ar">${it.ar}</div>
+    <div class="idn">${it.idn}</div>
+    <div class="src">${it.src}</div>
+  `;
+
+  document.getElementById('bar').innerHTML = `
+    <button class="btn" id="prev" ${idx === 0 ? 'disabled' : ''}>◀ Sebelum</button>
+    <button class="tap ${done ? 'done' : ''}" id="tap">${cur}<small>dari ${it.n}x</small></button>
+    <button class="btn primary" id="next">${idx === list.length - 1 ? 'Selesai' : 'Sesudah ▶'}</button>`;
+
+  document.getElementById('tap').onclick = tap;
+  document.getElementById('prev').onclick = () => go(idx - 1);
+  document.getElementById('next').onclick = () => idx === list.length - 1 ? finish() : go(idx + 1);
+
+  renderList();
+  renderProgress();
+}
+
+function renderList() {
+  document.getElementById('items').innerHTML = items().map((it, i) => {
+    const c = counts[i] || 0;
+    const d = c >= it.n;
+    return `<div class="item ${i === idx ? 'cur' : ''} ${d ? 'done' : ''}" data-i="${i}">
+      <span class="n">${d ? '✓' : i + 1}</span><span class="t">${it.t}</span><span class="c">${c}/${it.n}</span></div>`;
+  }).join('');
+  document.querySelectorAll('#list .item').forEach(el => el.onclick = () => { go(+el.dataset.i); closeList(); });
+}
+
+function renderProgress() {
+  const list = items();
+  const total = list.reduce((s, it) => s + it.n, 0);
+  const got = list.reduce((s, it, i) => s + Math.min(counts[i] || 0, it.n), 0);
+  const pct = Math.round(got / total * 100);
+  document.getElementById('overallTxt').textContent = `Progres: ${pct}%`;
+  document.getElementById('overallBar').style.width = pct + '%';
+}
+
+// ---------- ACTIONS ----------
+function tap() {
+  const it = items()[idx];
+  const cur = counts[idx] || 0;
+  if (cur >= it.n) return;
+  counts[idx] = cur + 1;
+  saveCounts();
+  if (navigator.vibrate) navigator.vibrate(counts[idx] >= it.n ? [60, 40, 60] : 20);
+  render();
+}
+
+function go(i) {
+  idx = i;
+  render();
+}
+
+function finish() {
+  const t = document.getElementById('toast');
+  t.textContent = 'Alhamdulillah, dzikr ' + (section === 'pagi' ? 'pagi' : 'sore') + ' selesai';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function setSection(s) {
+  section = s;
+  idx = 0;
+  loadCounts();
+  document.getElementById('tabPagi').classList.toggle('on', s === 'pagi');
+  document.getElementById('tabSore').classList.toggle('on', s === 'sore');
+  render();
+}
+
+// ---------- INIT ----------
+document.getElementById('today').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+document.getElementById('tabPagi').onclick = () => setSection('pagi');
+document.getElementById('tabSore').onclick = () => setSection('sore');
+
+document.addEventListener('keydown', e => {
+  if (e.target === document.body && e.code === 'Space') { e.preventDefault(); tap(); }
+  if (e.target === document.body && e.code === 'ArrowRight' && idx < items().length - 1) go(idx + 1);
+  if (e.target === document.body && e.code === 'ArrowLeft' && idx > 0) go(idx - 1);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    document.getElementById('today').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    cleanOldKeys();
+    loadCounts();
+    render();
+  }
+});
+
+// ---------- SETTINGS & MENU ----------
+let fs = 1.6;
+try { fs = parseFloat(localStorage.getItem('dzikr-fs')) || 1.6; } catch (e) {}
+function applyFs() {
+  document.documentElement.style.setProperty('--fs', fs + 'rem');
+  try { localStorage.setItem('dzikr-fs', fs); } catch (e) {}
+}
+function closeList() { document.getElementById('list').classList.remove('open'); }
+document.getElementById('fsUp').onclick = () => { fs = Math.min(3, +(fs + 0.2).toFixed(1)); applyFs(); };
+document.getElementById('fsDown').onclick = () => { fs = Math.max(1, +(fs - 0.2).toFixed(1)); applyFs(); };
+document.getElementById('resetBtn').onclick = () => { counts[idx] = 0; saveCounts(); render(); };
+document.getElementById('openList').onclick = () => document.getElementById('list').classList.add('open');
+document.getElementById('closeList').onclick = closeList;
+applyFs();
+
+cleanOldKeys();
+setSection(section);
+</script>
+</body>
+</html>
