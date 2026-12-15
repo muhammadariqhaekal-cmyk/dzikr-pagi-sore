@@ -295,7 +295,6 @@ function render() {
 
   renderList();
   renderProgress();
-  loadCurrent();
   updatePlayer();
 }
 
@@ -332,6 +331,7 @@ function tap() {
 // Pindah bacaan. Kalau sedang memutar, pemutaran lanjut dari bacaan yang dipilih.
 function go(i) {
   const playing = mode && !audioEl.paused;
+  if (i !== idx) rep = 0;
   idx = i;
   render();
   if (playing) playNow();
@@ -345,7 +345,6 @@ function go(i) {
 const REPS = { 'tasbih': 5, 'istighfar': 5, 'shalawat-kepada-nabi': 5 };
 
 const audioEl = new Audio();
-audioEl.preload = 'metadata';
 let mode = null;      // 'all' = putar semua, 'one' = dengarkan satu bacaan, null = tidak memutar
 let rep = 0;          // putaran ke berapa (mulai 0) yang sedang diputar pada bacaan ini
 let wantPlay = false; // pengguna sedang ingin memutar (bukan dijeda)
@@ -371,9 +370,11 @@ function showToast(msg) {
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2500);
 }
-// Siapkan rekaman bacaan yang sedang tampil (tanpa memutar), supaya slider bisa langsung dipakai.
+// Muat rekaman bacaan yang sedang tampil. Dipanggil hanya saat akan memutar, karena
+// iPhone dan halaman artefak hanya mengizinkan suara yang dimulai dari ketukan.
+const curKey = () => section + ':' + idx;
 function loadCurrent() {
-  const key = section + ':' + idx;
+  const key = curKey();
   if (loadedKey === key) return;
   loadedKey = key;
   rep = 0;
@@ -385,7 +386,11 @@ function playNow() {
   // Hanya penolakan dari browser (bukan dari ketukan) yang menghentikan pemutaran;
   // file yang tidak ada ditangani oleh onerror.
   audioEl.play().catch(e => {
-    if (e && e.name === 'NotAllowedError') { wantPlay = false; updatePlayer(); }
+    if (e && e.name === 'NotAllowedError') {
+      wantPlay = false;
+      updatePlayer();
+      showToast('Suara ditolak browser, ketuk sekali lagi');
+    }
   });
 }
 function pauseNow() {
@@ -398,11 +403,15 @@ function fmt(s) {
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
 function updateSeek() {
-  const d = isFinite(audioEl.duration) ? audioEl.duration : 0;
+  // Slider hanya berlaku untuk rekaman bacaan yang sedang tampil dan sudah dimuat.
+  const cur = loadedKey === curKey();
+  const d = cur && isFinite(audioEl.duration) ? audioEl.duration : 0;
+  const t = cur ? audioEl.currentTime || 0 : 0;
   const seek = document.getElementById('seek');
   seek.max = d;
-  if (!seeking) seek.value = audioEl.currentTime || 0;
-  document.getElementById('tCur').textContent = fmt(seeking ? +seek.value : audioEl.currentTime);
+  seek.disabled = !d;
+  if (!seeking) seek.value = t;
+  document.getElementById('tCur').textContent = fmt(seeking ? +seek.value : t);
   document.getElementById('tDur').textContent = fmt(d);
 }
 function updatePlayer() {
