@@ -229,6 +229,8 @@ const DZIKR = {
   sore: [C.ayat, C.ikhlas, C.falaq, C.nas, SORE_ONLY.doaSore, SORE_ONLY.allahumaSore, C.sayyid, SORE_ONLY.persaksianSore, SORE_ONLY.fitrahSore, C.hasbi, C.bismillah, C.ridha, C.hayy, SORE_ONLY.kalimat, C.tasbih, C.tahlil, C.istighfar, C.shalawat, C.afiat, C.afiatBadan, C.kufrFaqr]
 };
 
+[C, PAGI_ONLY, SORE_ONLY].forEach(g => Object.keys(g).forEach(k => g[k].k = k));
+
 // ---------- STATE ----------
 let section = new Date().getHours() < 12 ? 'pagi' : 'sore';
 let idx = 0;
@@ -332,6 +334,11 @@ function slug(it) {
   return it.t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 function audioFile(it) { return 'audio/' + slug(it) + '.m4a'; }
+// Cadangan: rekaman .mp3 yang dinamai dengan kunci data (dipakai di versi artefak).
+function audioFallback(it) { return 'audio/' + it.k + '.mp3'; }
+function playItem(it, onDone, onFail) {
+  playSrc(audioFile(it), onDone, () => playSrc(audioFallback(it), onDone, onFail));
+}
 function perFile(it) { return REPS[slug(it)] || 1; }
 
 function showToast(msg) {
@@ -371,7 +378,7 @@ function speak() {
   if (!audioEl.paused) { stopSpeech(); return; }
   const b = document.getElementById('spk');
   if (b) b.classList.add('on');
-  playSrc(audioFile(items()[idx]), stopSpeech, () => {
+  playItem(items()[idx], stopSpeech, () => {
     stopSpeech();
     showToast('Rekaman untuk dzikr ini belum tersedia');
   });
@@ -405,7 +412,7 @@ function playStep(played) {
     }
     return;
   }
-  playSrc(audioFile(it), () => {
+  playItem(it, () => {
     counts[idx] = Math.max(counts[idx] || 0, Math.min(it.n, (played + 1) * per));
     saveCounts();
     render();
