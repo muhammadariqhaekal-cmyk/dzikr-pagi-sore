@@ -45,6 +45,9 @@ h1{font-size:1.3rem;margin:0}
 .btn{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:.9rem}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.playall{width:100%;margin-bottom:12px;padding:12px;font-weight:600}
+.spk{margin:12px 0 0;font-size:.85rem;padding:7px 14px}
+.spk.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:.9rem}
 .item.cur{border-color:var(--accent)}
 .item .n{width:26px;height:26px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0}
@@ -73,6 +76,7 @@ h1{font-size:1.3rem;margin:0}
     <button class="btn" id="resetBtn">Ulangi</button>
     <button class="btn" id="openList">Daftar</button>
   </div>
+  <button class="btn primary playall" id="playAll">▶ Putar semua dari awal</button>
   <div class="card" id="card"></div>
   <div class="list" id="list"><div class="sheetHead"><span>Daftar dzikr</span><button class="btn" id="closeList">Tutup</button></div><div id="items"></div></div>
   <div class="bbar" id="bar"></div>
@@ -180,7 +184,7 @@ const PAGI_ONLY = {
     lat:"Allāhumma innī aṣbaḥtu ushhiduka, wa ushhidu ḥamalata 'arshika, wa malā'ikataka, wa jamī'a khalqika, annaka antallāhu lā ilāha illā anta waḥdaka lā syarīka lak, wa anna Muḥammadan 'abduka wa rasūluk.",
     idn:"Ya Allah, aku bersaksi kepada-Mu dan kepada para pemikul 'Arsy-Mu, malaikat-Mu, dan seluruh makhluk-Mu, bahwa Engkaulah Allah, tiada Tuhan selain Engkau, Esa, tiada sekutu bagi-Mu, dan bahwa Muhammad adalah hamba dan utusan-Mu.",
     src:"HR. Abu Dawud. Barang siapa membacanya 4x, Allah membebaskannya dari api neraka."},
-  fitrahPagi: {t:"Fitrah Islam", n:1,
+  fitrahPagi: {t:"Fitrah Islam pagi", n:1,
     ar:"أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
     lat:"Aṣbaḥnā 'alā fiṭratil-islām, wa 'alā kalimatil-ikhlāṣ, wa 'alā dīni nabiyyinā Muḥammadin ṣallallāhu 'alayhi wa sallam, wa 'alā millati abīnā Ibrāhīma ḥanīfan muslimā wa mā kāna minal-mushrikīn.",
     idn:"Kami memasuki pagi di atas fitrah Islam, kalimat ikhlas, agama Nabi kami Muhammad ﷺ, dan agama bapak kami Ibrahim yang lurus lagi berserah diri, dan ia bukan termasuk golongan musyrik.",
@@ -208,7 +212,7 @@ const SORE_ONLY = {
     lat:"Allāhumma innī amsaytu ushhiduka, wa ushhidu ḥamalata 'arshika, wa malā'ikataka, wa jamī'a khalqika, annaka antallāhu lā ilāha illā anta waḥdaka lā syarīka lak, wa anna Muḥammadan 'abduka wa rasūluk.",
     idn:"Ya Allah, aku bersaksi kepada-Mu dan kepada para pemikul 'Arsy-Mu, malaikat-Mu, dan seluruh makhluk-Mu, bahwa Engkaulah Allah, tiada Tuhan selain Engkau, Esa, tiada sekutu bagi-Mu, dan bahwa Muhammad adalah hamba dan utusan-Mu.",
     src:"HR. Abu Dawud. Barang siapa membacanya 4x, Allah membebaskannya dari api neraka."},
-  fitrahSore: {t:"Fitrah Islam", n:1,
+  fitrahSore: {t:"Fitrah Islam sore", n:1,
     ar:"أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ، وَعَلَى كَلِمَةِ الْإِخْلَاصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
     lat:"Amsaynā 'alā fiṭratil-islām, wa 'alā kalimatil-ikhlāṣ, wa 'alā dīni nabiyyinā Muḥammadin ṣallallāhu 'alayhi wa sallam, wa 'alā millati abīnā Ibrāhīma ḥanīfan muslimā wa mā kāna minal-mushrikīn.",
     idn:"Kami memasuki sore di atas fitrah Islam, kalimat ikhlas, agama Nabi kami Muhammad ﷺ, dan agama bapak kami Ibrahim yang lurus lagi berserah diri, dan ia bukan termasuk golongan musyrik.",
@@ -259,6 +263,7 @@ function render() {
   document.getElementById('card').innerHTML = `
     <div class="meta"><span>Dzikr ${idx + 1} dari ${list.length}</span><span>${done ? '✓ Selesai' : ''}</span></div>
     <div class="title">${it.t}</div>
+    <button class="btn spk" id="spk">🔊 Dengarkan</button>
     <div class="ar">${it.ar}</div>
     <div class="idn">${it.idn}</div>
     <div class="src">${it.src}</div>
@@ -270,6 +275,7 @@ function render() {
     <button class="btn primary" id="next">${idx === list.length - 1 ? 'Selesai' : 'Sesudah ▶'}</button>`;
 
   document.getElementById('tap').onclick = tap;
+  document.getElementById('spk').onclick = speak;
   document.getElementById('prev').onclick = () => go(idx - 1);
   document.getElementById('next').onclick = () => idx === list.length - 1 ? finish() : go(idx + 1);
 
@@ -308,8 +314,106 @@ function tap() {
 }
 
 function go(i) {
+  if (auto) stopAll(); else stopSpeech();
   idx = i;
   render();
+}
+
+// ---------- SUARA ----------
+// Jumlah ulangan yang sudah ada di dalam satu rekaman (nama file tanpa .mp3).
+// Rekaman yang tidak tercantum dianggap berisi 1 kali bacaan.
+const REPS = { 'tasbih': 5, 'istighfar': 5, 'shalawat-kepada-nabi': 5 };
+
+const audioEl = new Audio();
+let auto = false;
+let token = 0;
+
+function slug(it) {
+  return it.t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+function audioFile(it) { return 'audio/' + slug(it) + '.m4a'; }
+function perFile(it) { return REPS[slug(it)] || 1; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function stopSpeech() {
+  token++;
+  audioEl.pause();
+  const b = document.getElementById('spk');
+  if (b) b.classList.remove('on');
+}
+function updatePlayAllBtn() {
+  const b = document.getElementById('playAll');
+  b.textContent = auto ? '■ Berhenti' : '▶ Putar semua dari awal';
+  b.classList.toggle('primary', !auto);
+}
+function stopAll() {
+  auto = false;
+  stopSpeech();
+  updatePlayAllBtn();
+}
+// Memutar satu file; onDone saat selesai, onFail bila file tidak ada atau gagal diputar.
+function playSrc(src, onDone, onFail) {
+  const my = ++token;
+  audioEl.onended = () => { if (my === token) onDone(); };
+  audioEl.onerror = () => { if (my === token) { token++; onFail(); } };
+  audioEl.src = src;
+  audioEl.play().catch(() => { if (my === token) { token++; onFail(); } });
+}
+
+// Tombol Dengarkan: putar bacaan yang sedang tampil satu kali.
+function speak() {
+  if (auto) stopAll();
+  if (!audioEl.paused) { stopSpeech(); return; }
+  const b = document.getElementById('spk');
+  if (b) b.classList.add('on');
+  playSrc(audioFile(items()[idx]), stopSpeech, () => {
+    stopSpeech();
+    showToast('Rekaman untuk dzikr ini belum tersedia');
+  });
+}
+
+// Tombol Putar semua: dari bacaan pertama sampai terakhir, tiap bacaan diulang sesuai jumlahnya.
+function playAll() {
+  if (auto) { stopAll(); return; }
+  stopSpeech();
+  auto = true;
+  updatePlayAllBtn();
+  idx = 0;
+  render();
+  playStep(0);
+}
+function playStep(played) {
+  if (!auto) return;
+  const list = items();
+  const it = list[idx];
+  const per = perFile(it);
+  const times = Math.ceil(it.n / per);
+  if (played >= times) {
+    if (idx < list.length - 1) {
+      idx++;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      playStep(0);
+    } else {
+      stopAll();
+      finish();
+    }
+    return;
+  }
+  playSrc(audioFile(it), () => {
+    counts[idx] = Math.max(counts[idx] || 0, Math.min(it.n, (played + 1) * per));
+    saveCounts();
+    render();
+    playStep(played + 1);
+  }, () => {
+    showToast('Rekaman "' + it.t + '" belum tersedia, dilewati');
+    playStep(times);
+  });
 }
 
 function finish() {
@@ -320,6 +424,7 @@ function finish() {
 }
 
 function setSection(s) {
+  if (auto) stopAll(); else stopSpeech();
   section = s;
   idx = 0;
   loadCounts();
@@ -361,6 +466,7 @@ document.getElementById('fsDown').onclick = () => { fs = Math.max(1, +(fs - 0.2)
 document.getElementById('resetBtn').onclick = () => { counts[idx] = 0; saveCounts(); render(); };
 document.getElementById('openList').onclick = () => document.getElementById('list').classList.add('open');
 document.getElementById('closeList').onclick = closeList;
+document.getElementById('playAll').onclick = playAll;
 applyFs();
 
 cleanOldKeys();
