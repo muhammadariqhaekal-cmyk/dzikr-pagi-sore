@@ -336,7 +336,15 @@ function slug(it) {
 function audioFile(it) { return 'audio/' + slug(it) + '.m4a'; }
 // Cadangan: rekaman .mp3 yang dinamai dengan kunci data (dipakai di versi artefak).
 function audioFallback(it) { return 'audio/' + it.k + '.mp3'; }
+// Format rekaman ditentukan sekali saat halaman dibuka, supaya suara selalu
+// dimulai langsung dari ketukan (HP memblokir suara yang tidak dimulai dari ketukan).
+let audioMode = null;
+fetch('audio/ayat-kursi.m4a', { method: 'HEAD', cache: 'no-store' })
+  .then(r => { audioMode = r.ok ? 'm4a' : 'mp3'; })
+  .catch(() => { audioMode = 'mp3'; });
 function playItem(it, onDone, onFail) {
+  if (audioMode === 'm4a') return playSrc(audioFile(it), onDone, onFail);
+  if (audioMode === 'mp3') return playSrc(audioFallback(it), onDone, onFail);
   playSrc(audioFile(it), onDone, () => playSrc(audioFallback(it), onDone, onFail));
 }
 function perFile(it) { return REPS[slug(it)] || 1; }
