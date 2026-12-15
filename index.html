@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dzikr Pagi & Sore</title>
-<meta name="claude:search" content="Aplikasi web untuk membaca dan menghitung dzikr pagi dan sore dalam bahasa Arab dengan terjemahan Indonesia. Pengguna mengetuk tombol hitung, pindah antar bacaan, mengatur ukuran huruf Arab, dan melihat daftar bacaan. Tampilan ramah HP. Dikenal juga sebagai wirid pagi sore atau zikir pagi petang.">
+<meta name="claude:search" content="Aplikasi web untuk membaca dan menghitung dzikr pagi dan sore dalam bahasa Arab dengan terjemahan Indonesia. Pengguna mengetuk tombol hitung, pindah antar bacaan, mengatur ukuran huruf Arab, melihat daftar bacaan, dan mendengarkan rekaman tiap bacaan lewat pemutar yang bisa dijeda, dilanjutkan, dan digeser. Tampilan ramah HP. Dikenal juga sebagai wirid pagi sore atau zikir pagi petang.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +45,12 @@ h1{font-size:1.3rem;margin:0}
 .btn{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:.9rem}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.playall{width:100%;margin-bottom:12px;padding:12px;font-weight:600}
+.player{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.prow{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.prow .btn{padding:12px 6px;font-weight:600}
+.seek{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.seek input{flex:1;min-width:0;height:28px;accent-color:var(--accent)}
+.pinfo{font-size:.8rem;color:var(--muted);margin-top:2px;min-height:1.2em;text-align:center}
 .spk{margin:12px 0 0;font-size:.85rem;padding:7px 14px}
 .spk.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:.9rem}
@@ -76,7 +81,14 @@ h1{font-size:1.3rem;margin:0}
     <button class="btn" id="resetBtn">Ulangi</button>
     <button class="btn" id="openList">Daftar</button>
   </div>
-  <button class="btn primary playall" id="playAll">▶ Putar semua dari awal</button>
+  <div class="player">
+    <div class="prow">
+      <button class="btn primary" id="playAll">▶ Putar semua</button>
+      <button class="btn" id="restart">↺ Dari awal</button>
+    </div>
+    <div class="seek"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="0" step="0.1" value="0" aria-label="Posisi rekaman"><span id="tDur">0:00</span></div>
+    <div class="pinfo" id="pinfo"></div>
+  </div>
   <div class="card" id="card"></div>
   <div class="list" id="list"><div class="sheetHead"><span>Daftar dzikr</span><button class="btn" id="closeList">Tutup</button></div><div id="items"></div></div>
   <div class="bbar" id="bar"></div>
@@ -283,6 +295,8 @@ function render() {
 
   renderList();
   renderProgress();
+  loadCurrent();
+  updatePlayer();
 }
 
 function renderList() {
@@ -315,10 +329,14 @@ function tap() {
   render();
 }
 
+// Pindah bacaan. Kalau sedang memutar, pemutaran lanjut dari bacaan yang dipilih.
 function go(i) {
-  if (auto) stopAll(); else stopSpeech();
+  const playing = mode && !audioEl.paused;
   idx = i;
   render();
+  if (playing) playNow();
+  else if (mode === 'one') mode = null;
+  updatePlayer();
 }
 
 // ---------- SUARA ----------
@@ -327,8 +345,12 @@ function go(i) {
 const REPS = { 'tasbih': 5, 'istighfar': 5, 'shalawat-kepada-nabi': 5 };
 
 const audioEl = new Audio();
-let auto = false;
-let token = 0;
+audioEl.preload = 'metadata';
+let mode = null;      // 'all' = putar semua, 'one' = dengarkan satu bacaan, null = tidak memutar
+let rep = 0;          // putaran ke berapa (mulai 0) yang sedang diputar pada bacaan ini
+let wantPlay = false; // pengguna sedang ingin memutar (bukan dijeda)
+let loadedKey = '';
+let seeking = false;
 
 function slug(it) {
   return it.t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -339,12 +361,9 @@ function audioFallback(it) { return 'audio/' + it.k + '.mp3'; }
 // Format rekaman ditentukan dari alamat halaman, supaya suara selalu dimulai
 // langsung dari ketukan: GitHub memakai .m4a, artefak claude.ai memakai .mp3.
 const audioMode = /github\.io$/.test(location.hostname) ? 'm4a' : 'mp3';
-function playItem(it, onDone, onFail) {
-  if (audioMode === 'm4a') return playSrc(audioFile(it), onDone, onFail);
-  if (audioMode === 'mp3') return playSrc(audioFallback(it), onDone, onFail);
-  playSrc(audioFile(it), onDone, () => playSrc(audioFallback(it), onDone, onFail));
-}
+function fileFor(it) { return audioMode === 'm4a' ? audioFile(it) : audioFallback(it); }
 function perFile(it) { return REPS[slug(it)] || 1; }
+function timesFor(it) { return Math.ceil(it.n / perFile(it)); }
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -352,81 +371,115 @@ function showToast(msg) {
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2500);
 }
-function stopSpeech() {
-  token++;
+// Siapkan rekaman bacaan yang sedang tampil (tanpa memutar), supaya slider bisa langsung dipakai.
+function loadCurrent() {
+  const key = section + ':' + idx;
+  if (loadedKey === key) return;
+  loadedKey = key;
+  rep = 0;
+  audioEl.src = fileFor(items()[idx]);
+}
+function playNow() {
+  loadCurrent();
+  wantPlay = true;
+  // Hanya penolakan dari browser (bukan dari ketukan) yang menghentikan pemutaran;
+  // file yang tidak ada ditangani oleh onerror.
+  audioEl.play().catch(e => {
+    if (e && e.name === 'NotAllowedError') { wantPlay = false; updatePlayer(); }
+  });
+}
+function pauseNow() {
+  wantPlay = false;
   audioEl.pause();
-  const b = document.getElementById('spk');
-  if (b) b.classList.remove('on');
-}
-function updatePlayAllBtn() {
-  const b = document.getElementById('playAll');
-  b.textContent = auto ? '■ Berhenti' : '▶ Putar semua dari awal';
-  b.classList.toggle('primary', !auto);
-}
-function stopAll() {
-  auto = false;
-  stopSpeech();
-  updatePlayAllBtn();
-}
-// Memutar satu file; onDone saat selesai, onFail bila file tidak ada atau gagal diputar.
-function playSrc(src, onDone, onFail) {
-  const my = ++token;
-  audioEl.onended = () => { if (my === token) onDone(); };
-  audioEl.onerror = () => { if (my === token) { token++; onFail(); } };
-  audioEl.src = src;
-  audioEl.play().catch(() => { if (my === token) { token++; onFail(); } });
 }
 
-// Tombol Dengarkan: putar bacaan yang sedang tampil satu kali.
-function speak() {
-  if (auto) stopAll();
-  if (!audioEl.paused) { stopSpeech(); return; }
-  const b = document.getElementById('spk');
-  if (b) b.classList.add('on');
-  playItem(items()[idx], stopSpeech, () => {
-    stopSpeech();
-    showToast('Rekaman untuk dzikr ini belum tersedia');
-  });
+function fmt(s) {
+  s = Math.max(0, Math.floor(s || 0));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
-
-// Tombol Putar semua: dari bacaan pertama sampai terakhir, tiap bacaan diulang sesuai jumlahnya.
-function playAll() {
-  if (auto) { stopAll(); return; }
-  stopSpeech();
-  auto = true;
-  updatePlayAllBtn();
-  idx = 0;
-  render();
-  playStep(0);
+function updateSeek() {
+  const d = isFinite(audioEl.duration) ? audioEl.duration : 0;
+  const seek = document.getElementById('seek');
+  seek.max = d;
+  if (!seeking) seek.value = audioEl.currentTime || 0;
+  document.getElementById('tCur').textContent = fmt(seeking ? +seek.value : audioEl.currentTime);
+  document.getElementById('tDur').textContent = fmt(d);
 }
-function playStep(played) {
-  if (!auto) return;
-  const list = items();
-  const it = list[idx];
-  const per = perFile(it);
-  const times = Math.ceil(it.n / per);
-  if (played >= times) {
-    if (idx < list.length - 1) {
-      idx++;
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      playStep(0);
-    } else {
-      stopAll();
-      finish();
-    }
-    return;
+function updatePlayer() {
+  const playing = !!mode && !audioEl.paused;
+  const it = items()[idx];
+  document.getElementById('playAll').textContent =
+    playing && mode === 'all' ? '❚❚ Jeda' : mode === 'all' ? '▶ Lanjutkan' : '▶ Putar semua';
+  const s = document.getElementById('spk');
+  if (s) {
+    const on = playing && mode === 'one';
+    s.classList.toggle('on', on);
+    s.textContent = on ? '❚❚ Jeda' : '🔊 Dengarkan';
   }
-  playItem(it, () => {
-    counts[idx] = Math.max(counts[idx] || 0, Math.min(it.n, (played + 1) * per));
-    saveCounts();
-    render();
-    playStep(played + 1);
-  }, () => {
-    showToast('Rekaman "' + it.t + '" belum tersedia, dilewati');
-    playStep(times);
-  });
+  const times = timesFor(it);
+  document.getElementById('pinfo').textContent = mode === 'all'
+    ? 'Bacaan ' + (idx + 1) + ' dari ' + items().length + ' · putaran ' + Math.min(rep + 1, times) + ' dari ' + times
+    : '';
+  updateSeek();
 }
+
+// Tombol Dengarkan: putar atau jeda bacaan yang sedang tampil, satu kali.
+function speak() {
+  if (mode && !audioEl.paused) { pauseNow(); return; }
+  mode = 'one';
+  playNow();
+}
+// Tombol Putar semua: jeda dan lanjutkan dari posisi terakhir; berlanjut ke bacaan berikutnya.
+function playAll() {
+  if (mode === 'all' && !audioEl.paused) { pauseNow(); return; }
+  mode = 'all';
+  playNow();
+}
+// Tombol Dari awal: mulai lagi dari bacaan pertama.
+function restartAll() {
+  mode = 'all';
+  idx = 0;
+  loadedKey = '';
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  playNow();
+}
+function nextItem() {
+  if (idx < items().length - 1) {
+    idx++;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    playNow();
+  } else {
+    mode = null;
+    wantPlay = false;
+    updatePlayer();
+    finish();
+  }
+}
+
+audioEl.onended = () => {
+  if (mode !== 'all') { mode = null; wantPlay = false; updatePlayer(); return; }
+  const it = items()[idx];
+  rep++;
+  counts[idx] = Math.max(counts[idx] || 0, Math.min(it.n, rep * perFile(it)));
+  saveCounts();
+  if (rep < timesFor(it)) {
+    render();
+    audioEl.currentTime = 0;
+    playNow();
+  } else {
+    nextItem();
+  }
+};
+audioEl.onerror = () => {
+  if (!mode || !wantPlay) return;
+  showToast('Rekaman "' + items()[idx].t + '" belum tersedia');
+  if (mode === 'all') nextItem();
+  else { mode = null; wantPlay = false; updatePlayer(); }
+};
+audioEl.onplay = audioEl.onpause = updatePlayer;
+audioEl.ontimeupdate = audioEl.onloadedmetadata = audioEl.ondurationchange = updateSeek;
 
 function finish() {
   const t = document.getElementById('toast');
@@ -436,7 +489,8 @@ function finish() {
 }
 
 function setSection(s) {
-  if (auto) stopAll(); else stopSpeech();
+  pauseNow();
+  mode = null;
   section = s;
   idx = 0;
   loadCounts();
@@ -479,6 +533,14 @@ document.getElementById('resetBtn').onclick = () => { counts[idx] = 0; saveCount
 document.getElementById('openList').onclick = () => document.getElementById('list').classList.add('open');
 document.getElementById('closeList').onclick = closeList;
 document.getElementById('playAll').onclick = playAll;
+document.getElementById('restart').onclick = restartAll;
+const seekEl = document.getElementById('seek');
+seekEl.oninput = () => { seeking = true; updateSeek(); };
+seekEl.onchange = () => {
+  seeking = false;
+  if (isFinite(audioEl.duration)) audioEl.currentTime = +seekEl.value;
+  updateSeek();
+};
 applyFs();
 
 cleanOldKeys();
