@@ -296,6 +296,7 @@ function render() {
   renderList();
   renderProgress();
   updatePlayer();
+  updateMedia();
 }
 
 function renderList() {
@@ -330,6 +331,12 @@ function tap() {
 
 // Pindah bacaan. Kalau sedang memutar, pemutaran lanjut dari bacaan yang dipilih.
 function go(i) {
+  if (SESS && mode === 'all') {
+    idx = i;
+    render();
+    if (sessKey === section) sessSeek(itemStart(i));
+    return;
+  }
   const playing = mode && !audioEl.paused;
   if (i !== idx) rep = 0;
   idx = i;
@@ -344,7 +351,7 @@ function go(i) {
 // Rekaman yang tidak tercantum dianggap berisi 1 kali bacaan.
 const REPS = { 'tasbih': 5, 'istighfar': 5, 'shalawat-kepada-nabi': 5 };
 
-const audioEl = new Audio();
+const audioEl = new Audio();   // rekaman satu bacaan (tombol Dengarkan; Putar semua di artefak)
 let mode = null;      // 'all' = putar semua, 'one' = dengarkan satu bacaan, null = tidak memutar
 let rep = 0;          // putaran ke berapa (mulai 0) yang sedang diputar pada bacaan ini
 let wantPlay = false; // pengguna sedang ingin memutar (bukan dijeda)
@@ -363,6 +370,106 @@ const audioMode = /github\.io$/.test(location.hostname) ? 'm4a' : 'mp3';
 function fileFor(it) { return audioMode === 'm4a' ? audioFile(it) : audioFallback(it); }
 function perFile(it) { return REPS[slug(it)] || 1; }
 function timesFor(it) { return Math.ceil(it.n / perFile(it)); }
+
+// ---------- SESI (link GitHub) ----------
+// Putar semua memakai satu file per sesi yang berisi semua bacaan dan ulangannya,
+// supaya di iPhone pemutaran tetap berlanjut saat layar terkunci.
+// Linimasa tiap segmen: [indeks bacaan, mulai, selesai] dalam detik; dibuat bersama file sesi.
+const TIMELINE = {"pagi":[[0,0.0,45.163],[1,45.163,59.838],[1,59.838,74.513],[1,74.513,89.188],[2,89.188,117.539],[2,117.539,145.891],[2,145.891,174.243],[3,174.243,203.476],[3,203.476,232.71],[3,232.71,261.944],[4,261.944,306.55],[5,306.55,318.973],[6,318.973,354.708],[7,354.708,381.179],[7,381.179,407.65],[7,407.65,434.12],[7,434.12,460.591],[8,460.591,488.641],[9,488.641,499.786],[9,499.786,510.932],[9,510.932,522.077],[9,522.077,533.223],[9,533.223,544.369],[9,544.369,555.514],[9,555.514,566.66],[10,566.66,577.457],[10,577.457,588.254],[10,588.254,599.052],[11,599.052,612.914],[11,612.914,626.776],[11,626.776,640.639],[12,640.639,656.335],[13,656.335,671.219],[13,671.219,686.103],[13,686.103,700.987],[13,700.987,715.871],[13,715.871,730.755],[13,730.755,745.639],[13,745.639,760.523],[13,760.523,775.407],[13,775.407,790.291],[13,790.291,805.175],[13,805.175,820.059],[13,820.059,834.943],[13,834.943,849.827],[13,849.827,864.711],[13,864.711,879.595],[13,879.595,894.479],[13,894.479,909.363],[13,909.363,924.247],[13,924.247,939.131],[13,939.131,954.015],[14,954.015,967.808],[14,967.808,981.6],[14,981.6,995.393],[14,995.393,1009.186],[14,1009.186,1022.978],[14,1022.978,1036.771],[14,1036.771,1050.564],[14,1050.564,1064.356],[14,1064.356,1078.149],[14,1078.149,1091.942],[15,1091.942,1111.725],[15,1111.725,1131.508],[15,1131.508,1151.292],[15,1151.292,1171.075],[15,1171.075,1190.859],[15,1190.859,1210.642],[15,1210.642,1230.425],[15,1230.425,1250.209],[15,1250.209,1269.992],[15,1269.992,1289.776],[15,1289.776,1309.559],[15,1309.559,1329.342],[15,1329.342,1349.126],[15,1349.126,1368.909],[15,1368.909,1388.693],[15,1388.693,1408.476],[15,1408.476,1428.259],[15,1428.259,1448.043],[15,1448.043,1467.826],[15,1467.826,1487.61],[16,1487.61,1516.89],[16,1516.89,1546.17],[17,1546.17,1589.406],[18,1589.406,1608.609],[18,1608.609,1627.812],[18,1627.812,1647.015],[19,1647.015,1662.479],[19,1662.479,1677.944],[19,1677.944,1693.408],[20,1693.408,1706.969]],"sore":[[0,0.0,45.163],[1,45.163,59.838],[1,59.838,74.513],[1,74.513,89.188],[2,89.188,117.539],[2,117.539,145.891],[2,145.891,174.243],[3,174.243,203.476],[3,203.476,232.71],[3,232.71,261.944],[4,261.944,305.946],[5,305.946,317.301],[6,317.301,353.036],[7,353.036,379.414],[7,379.414,405.792],[7,405.792,432.17],[7,432.17,458.548],[8,458.548,484.206],[9,484.206,495.351],[9,495.351,506.497],[9,506.497,517.642],[9,517.642,528.788],[9,528.788,539.934],[9,539.934,551.079],[9,551.079,562.225],[10,562.225,573.022],[10,573.022,583.819],[10,583.819,594.617],[11,594.617,608.479],[11,608.479,622.341],[11,622.341,636.204],[12,636.204,651.9],[13,651.9,660.422],[13,660.422,668.944],[13,668.944,677.465],[14,677.465,692.349],[14,692.349,707.233],[14,707.233,722.117],[14,722.117,737.001],[14,737.001,751.885],[14,751.885,766.769],[14,766.769,781.653],[14,781.653,796.537],[14,796.537,811.421],[14,811.421,826.305],[14,826.305,841.189],[14,841.189,856.073],[14,856.073,870.957],[14,870.957,885.841],[14,885.841,900.725],[14,900.725,915.609],[14,915.609,930.493],[14,930.493,945.377],[14,945.377,960.261],[14,960.261,975.145],[15,975.145,988.938],[15,988.938,1002.731],[15,1002.731,1016.523],[15,1016.523,1030.316],[15,1030.316,1044.108],[15,1044.108,1057.901],[15,1057.901,1071.694],[15,1071.694,1085.486],[15,1085.486,1099.279],[15,1099.279,1113.072],[16,1113.072,1132.855],[16,1132.855,1152.639],[16,1152.639,1172.422],[16,1172.422,1192.205],[16,1192.205,1211.989],[16,1211.989,1231.772],[16,1231.772,1251.556],[16,1251.556,1271.339],[16,1271.339,1291.122],[16,1291.122,1310.906],[16,1310.906,1330.689],[16,1330.689,1350.473],[16,1350.473,1370.256],[16,1370.256,1390.039],[16,1390.039,1409.823],[16,1409.823,1429.606],[16,1429.606,1449.39],[16,1449.39,1469.173],[16,1469.173,1488.956],[16,1488.956,1508.74],[17,1508.74,1538.02],[17,1538.02,1567.3],[18,1567.3,1610.536],[19,1610.536,1629.739],[19,1629.739,1648.942],[19,1648.942,1668.145],[20,1668.145,1683.609],[20,1683.609,1699.074],[20,1699.074,1714.538]]};
+// Tambahkan nomor putaran (mulai 0) ke tiap segmen.
+Object.values(TIMELINE).forEach(L => { const c = {}; L.forEach(s => { s[3] = c[s[0]] = (c[s[0]] ?? -1) + 1; }); });
+const SESS = audioMode === 'm4a';
+const sessEl = new Audio();
+let sessKey = '';       // sesi yang sedang dimuat di sessEl
+let pendingSeek = null; // posisi yang dituju sebelum file sesi siap
+let lastT = 0;          // posisi terakhir, untuk menghitung putaran yang benar-benar diputar
+
+const sessSegs = () => TIMELINE[section];
+function segIndexAt(t) {
+  const L = sessSegs();
+  let k = 0;
+  while (k < L.length - 1 && t >= L[k][2]) k++;
+  return k;
+}
+function itemStart(i) {
+  const s = sessSegs().find(x => x[0] === i);
+  return s ? s[1] : 0;
+}
+function curSegItem() {
+  if (sessKey !== section || sessEl.readyState < 1) return -1;
+  return sessSegs()[segIndexAt(sessEl.currentTime)][0];
+}
+function loadSess() {
+  if (sessKey === section) return;
+  sessKey = section;
+  lastT = 0;
+  sessEl.src = 'audio/' + section + '.m4a';
+}
+function sessSeek(t) {
+  if (sessKey === section && sessEl.readyState >= 1) { sessEl.currentTime = t; lastT = t; }
+  else pendingSeek = t;
+}
+function sessPlay() {
+  wantPlay = true;
+  sessEl.play().catch(e => {
+    if (e && e.name === 'NotAllowedError') {
+      wantPlay = false;
+      updatePlayer();
+      showToast('Suara ditolak browser, ketuk sekali lagi');
+    }
+  });
+}
+// Naikkan penghitung untuk putaran yang selesai antara posisi a dan b.
+function creditBetween(a, b) {
+  let changed = false;
+  sessSegs().forEach(s => {
+    if (s[2] > a && s[2] <= b + 0.05) {
+      const it = items()[s[0]];
+      const c = Math.min(it.n, (s[3] + 1) * perFile(it));
+      if ((counts[s[0]] || 0) < c) { counts[s[0]] = c; changed = true; }
+    }
+  });
+  if (changed) saveCounts();
+  return changed;
+}
+
+sessEl.onloadedmetadata = () => {
+  if (pendingSeek !== null) { sessEl.currentTime = pendingSeek; lastT = pendingSeek; pendingSeek = null; }
+  updateSeek();
+};
+sessEl.ontimeupdate = () => {
+  if (pendingSeek !== null || sessKey !== section) return;
+  const t = sessEl.currentTime;
+  // Lompatan besar berarti slider digeser: bacaan yang dilewati tidak dihitung.
+  const changed = t > lastT && t - lastT < 2 ? creditBetween(lastT, t) : false;
+  lastT = t;
+  const i = sessSegs()[segIndexAt(t)][0];
+  if (mode === 'all' && i !== idx) {
+    idx = i;
+    render();
+    if (!document.hidden) window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (changed) {
+    render();
+  } else {
+    updatePlayer();
+  }
+};
+sessEl.onended = () => {
+  creditBetween(lastT, Infinity);
+  mode = null;
+  wantPlay = false;
+  render();
+  finish();
+};
+sessEl.onerror = () => {
+  if (!wantPlay) return;
+  showToast('Rekaman sesi gagal dimuat');
+  mode = null;
+  wantPlay = false;
+  updatePlayer();
+};
+sessEl.onplay = sessEl.onpause = updatePlayer;
+sessEl.ondurationchange = updateSeek;
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -396,17 +503,22 @@ function playNow() {
 function pauseNow() {
   wantPlay = false;
   audioEl.pause();
+  sessEl.pause();
 }
 
+// Elemen yang dikendalikan slider: file sesi saat Putar semua di GitHub, selain itu rekaman bacaan.
+function seekTarget() {
+  if (SESS && mode !== 'one' && sessKey === section) return { el: sessEl, ok: true };
+  return { el: audioEl, ok: loadedKey === curKey() };
+}
 function fmt(s) {
   s = Math.max(0, Math.floor(s || 0));
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
 function updateSeek() {
-  // Slider hanya berlaku untuk rekaman bacaan yang sedang tampil dan sudah dimuat.
-  const cur = loadedKey === curKey();
-  const d = cur && isFinite(audioEl.duration) ? audioEl.duration : 0;
-  const t = cur ? audioEl.currentTime || 0 : 0;
+  const { el, ok } = seekTarget();
+  const d = ok && isFinite(el.duration) ? el.duration : 0;
+  const t = ok ? el.currentTime || 0 : 0;
   const seek = document.getElementById('seek');
   seek.max = d;
   seek.disabled = !d;
@@ -415,7 +527,8 @@ function updateSeek() {
   document.getElementById('tDur').textContent = fmt(d);
 }
 function updatePlayer() {
-  const playing = !!mode && !audioEl.paused;
+  const allEl = SESS ? sessEl : audioEl;
+  const playing = mode === 'all' ? !allEl.paused : mode === 'one' ? !audioEl.paused : false;
   const it = items()[idx];
   document.getElementById('playAll').textContent =
     playing && mode === 'all' ? '❚❚ Jeda' : mode === 'all' ? '▶ Lanjutkan' : '▶ Putar semua';
@@ -426,31 +539,75 @@ function updatePlayer() {
     s.textContent = on ? '❚❚ Jeda' : '🔊 Dengarkan';
   }
   const times = timesFor(it);
+  let r = rep;
+  if (SESS && mode === 'all' && curSegItem() === idx) r = sessSegs()[segIndexAt(sessEl.currentTime)][3];
   document.getElementById('pinfo').textContent = mode === 'all'
-    ? 'Bacaan ' + (idx + 1) + ' dari ' + items().length + ' · putaran ' + Math.min(rep + 1, times) + ' dari ' + times
+    ? 'Bacaan ' + (idx + 1) + ' dari ' + items().length + ' · putaran ' + Math.min(r + 1, times) + ' dari ' + times
     : '';
   updateSeek();
 }
 
+// Kontrol di layar kunci dan widget iPhone.
+function updateMedia() {
+  if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  const it = items()[idx];
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: it.t,
+    artist: 'Dzikr ' + section + ' · ' + (idx + 1) + ' dari ' + items().length,
+    album: 'Dzikr Pagi & Sore'
+  });
+}
+if ('mediaSession' in navigator) {
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  h('play', () => { if (mode !== 'all') mode = 'all'; playAll(); });
+  h('pause', pauseNow);
+  h('previoustrack', () => { if (idx > 0) go(idx - 1); });
+  h('nexttrack', () => { if (idx < items().length - 1) go(idx + 1); });
+}
+
 // Tombol Dengarkan: putar atau jeda bacaan yang sedang tampil, satu kali.
 function speak() {
-  if (mode && !audioEl.paused) { pauseNow(); return; }
+  const busy = (mode === 'one' && !audioEl.paused) || (mode === 'all' && !(SESS ? sessEl : audioEl).paused);
+  if (busy) { pauseNow(); return; }
+  sessEl.pause();
   mode = 'one';
   playNow();
 }
 // Tombol Putar semua: jeda dan lanjutkan dari posisi terakhir; berlanjut ke bacaan berikutnya.
 function playAll() {
+  if (SESS) {
+    if (mode === 'all' && !sessEl.paused) { pauseNow(); return; }
+    audioEl.pause();
+    mode = 'all';
+    const fresh = sessKey !== section;
+    loadSess();
+    if (fresh) pendingSeek = itemStart(idx);
+    else if (curSegItem() !== idx) sessSeek(itemStart(idx));
+    sessPlay();
+    updatePlayer();
+    return;
+  }
   if (mode === 'all' && !audioEl.paused) { pauseNow(); return; }
   mode = 'all';
   playNow();
 }
 // Tombol Dari awal: mulai lagi dari bacaan pertama.
 function restartAll() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (SESS) {
+    audioEl.pause();
+    mode = 'all';
+    idx = 0;
+    loadSess();
+    sessSeek(0);
+    render();
+    sessPlay();
+    return;
+  }
   mode = 'all';
   idx = 0;
   loadedKey = '';
   render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
   playNow();
 }
 function nextItem() {
@@ -500,6 +657,7 @@ function finish() {
 function setSection(s) {
   pauseNow();
   mode = null;
+  pendingSeek = null;
   section = s;
   idx = 0;
   loadCounts();
@@ -547,7 +705,11 @@ const seekEl = document.getElementById('seek');
 seekEl.oninput = () => { seeking = true; updateSeek(); };
 seekEl.onchange = () => {
   seeking = false;
-  if (isFinite(audioEl.duration)) audioEl.currentTime = +seekEl.value;
+  const { el, ok } = seekTarget();
+  if (ok && isFinite(el.duration)) {
+    el.currentTime = +seekEl.value;
+    if (el === sessEl) lastT = el.currentTime;
+  }
   updateSeek();
 };
 applyFs();
