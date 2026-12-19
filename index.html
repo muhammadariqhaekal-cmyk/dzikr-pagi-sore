@@ -263,10 +263,12 @@ let idx = 0;
 let counts = {};
 
 const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-const storeprefix = () => 'dzikr-' + todayKey() + '-';
+const storePrefix = () => 'dzikr-' + todayKey() + '-';
 const items = () => DZIKR[section];
 
+let loadedDay = todayKey();
 function loadCounts() {
+  loadedDay = todayKey();
   try { counts = JSON.parse(localStorage.getItem(storePrefix() + section)) || {}; } catch (e) { counts = {}; }
 }
 function saveCounts() {
@@ -691,11 +693,16 @@ document.addEventListener('keydown', e => {
   if (e.target === document.body && e.code === 'ArrowLeft' && idx > 0) go(idx - 1);
 });
 
+window.addEventListener('pagehide', saveCounts);
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveCounts();
   if (!document.hidden) {
     document.getElementById('today').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const keep = loadedDay === todayKey() ? counts : {};
     cleanOldKeys();
     loadCounts();
+    Object.keys(keep).forEach(k => { if ((keep[k] || 0) > (counts[k] || 0)) counts[k] = keep[k]; });
+    saveCounts();
     render();
   }
 });
