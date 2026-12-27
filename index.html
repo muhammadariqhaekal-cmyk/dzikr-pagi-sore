@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#F1ECE4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dzikr">
+<meta name="apple-mobile-web-app-title" content="Pagi | Sore">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -139,7 +139,7 @@ h1 b{font-weight:700}
   <div class="box">
     <div class="band">
       <img src="icons/icon-192.png" alt="">
-      <h2 id="instTitle">Pasang Dzikr di HP<small>Buka dari layar utama seperti aplikasi</small></h2>
+      <h2 id="instTitle">Pasang Pagi | Sore di HP<small>Buka dari layar utama seperti aplikasi</small></h2>
       <button class="x" id="instClose" aria-label="Tutup">×</button>
     </div>
     <div class="body">
@@ -803,7 +803,7 @@ setSection(section);
   }
   function fill() {
     if (deferred) {
-      steps(['Ketuk <b>Pasang sekarang</b> di bawah.', 'Pilih <b>Instal</b> / <b>Pasang</b> pada jendela yang muncul.', 'Ikon <b>Dzikr</b> muncul di layar utama HP Anda.']);
+      steps(['Ketuk <b>Pasang sekarang</b> di bawah.', 'Pilih <b>Instal</b> / <b>Pasang</b> pada jendela yang muncul.', 'Ikon <b>Pagi | Sore</b> muncul di layar utama HP Anda.']);
       go.hidden = false; go.textContent = '+ Pasang sekarang';
     } else if (iosSafari) {
       steps([`Ketuk tombol <b>Bagikan</b> ${shareIc} di bilah Safari.`, `Gulir ke bawah, pilih <b>Tambah ke Layar Utama</b> ${plusIc}`, 'Ketuk <b>Tambah</b> di pojok kanan atas. Selesai!']);
@@ -826,7 +826,7 @@ setSection(section);
   }
 
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!sheet.hidden) fill(); });
-  window.addEventListener('appinstalled', () => { btn.hidden = true; closeSheet(); showToast('Alhamdulillah, Dzikr sudah terpasang'); });
+  window.addEventListener('appinstalled', () => { btn.hidden = true; closeSheet(); showToast('Alhamdulillah, Pagi | Sore sudah terpasang'); });
 
   go.onclick = async () => {
     if (deferred) {
