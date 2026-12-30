@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dzikr Pagi & Sore | TV</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#F1ECE4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Semua ukuran memakai vh/vw supaya sama di TV 720p, 1080p, dan 4K. */
+:root{color-scheme:light;--bg:#F1ECE4;--paper:#F8F4ED;--band:#ECE4D8;--ink:#17140F;--soft:#5C554B;
+--mustard:#E4B23E;--mustard-sh:#6E5319;--green:#0F936A;--green-sh:#0B4F39;--blue:#1F78D6;--blue-sh:#12457A;--steel:#36628B;--steel-sh:#1B3550;--bw:.25vh}
+*{box-sizing:border-box;min-width:0;min-height:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:2.6vh/1.45 Poppins,system-ui,sans-serif;
+display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-gap:2.4vh;padding:3.6vh 3.2vw 3.8vh}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--paper);border:var(--bw) solid var(--ink);border-radius:1.8vh;box-shadow:.5vh .5vh 0 var(--ink);cursor:pointer;white-space:nowrap;padding:0 1.6vw;height:8vh}
+button:focus{outline:.8vh solid var(--ink);outline-offset:.7vh}
+button:disabled{opacity:.4}
+.pri{background:var(--blue);color:#fff;box-shadow:.5vh .5vh 0 var(--blue-sh)}
+header{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-gap:1.6vw;align-items:center}
+.logo{width:8vh;height:8vh;border-radius:2vh;border:var(--bw) solid var(--ink);box-shadow:.4vh .4vh 0 var(--ink);display:block}
+h1{margin:0;font-size:3.7vh;font-weight:300;line-height:1.2}
+h1 b{font-weight:700}
+.date{font-size:2.4vh;color:var(--soft)}
+.prog{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:1vw;align-items:center;font-weight:500;padding-left:2vw}
+.bar{height:2.2vh;background:var(--paper);border:var(--bw) solid var(--ink);border-radius:9vh;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green)}
+.tabs{display:grid;grid-template-columns:auto auto;grid-gap:1vw}
+.tabs button{border-radius:9vh;height:7vh}
+.tabs .on{background:var(--blue);color:#fff;box-shadow:.5vh .5vh 0 var(--blue-sh)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 21vw;grid-gap:2.2vw}
+.card{background:var(--paper);border:var(--bw) solid var(--ink);border-radius:2.4vh;box-shadow:.8vh .8vh 0 var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:1.5vh 1.8vw 1.2vh}
+.title{font-size:3.4vh;font-weight:600;line-height:1.25}
+.no{color:var(--soft);white-space:nowrap;padding-left:1vw}
+.arBox{background:var(--band);border-top:var(--bw) solid var(--ink);border-bottom:var(--bw) solid var(--ink);display:flex;align-items:center;overflow:hidden;padding:0 1.8vw}
+.ar{width:100%;font-family:Amiri,'Traditional Arabic',serif;direction:rtl;text-align:center;line-height:2.25;padding-top:.45em}
+.arti{padding:1.4vh 1.8vw 1.6vh}
+.src{font-size:2.2vh;color:var(--soft);line-height:1.4;margin-top:.6vh}
+.side{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-gap:2.4vh}
+.tapBox{display:flex;align-items:center;justify-content:center}
+.tap{width:32vh;height:32vh;border-radius:50%;padding:0;background:var(--mustard);box-shadow:.9vh .9vh 0 var(--mustard-sh);font-size:11vh;font-weight:700;line-height:1}
+.tap small{display:block;font-size:3vh;font-weight:500;margin-top:.8vh}
+.tap.done{background:var(--green);color:#fff;box-shadow:.9vh .9vh 0 var(--green-sh)}
+.nav{display:grid;grid-template-columns:1fr 1fr;grid-gap:1.2vw}
+.nav button{padding:0}
+footer{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-gap:1.2vw;align-items:center;background:var(--steel);color:#fff;border:var(--bw) solid var(--ink);border-radius:2.4vh;box-shadow:.8vh .8vh 0 var(--steel-sh);padding:2vh 1.4vw}
+footer button:focus{outline-color:#FCD55A}
+#play{min-width:17vw}
+.seek{height:1.4vh;background:rgba(255,255,255,.3);border-radius:9vh;overflow:hidden}
+.seek i{display:block;height:100%;width:0;background:#FCD55A}
+.pinfo{display:flex;justify-content:space-between;font-size:2.3vh;margin-bottom:.7vh;font-variant-numeric:tabular-nums;white-space:nowrap}
+#list{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9;background:var(--bg);padding:3.6vh 3.2vw 3.8vh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-gap:3vh}
+#list[hidden]{display:none}
+.lh{display:flex;justify-content:space-between;align-items:center;font-size:3.7vh;font-weight:600}
+.lh button{font-size:2.6vh}
+#items{display:grid;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));grid-gap:2.2vh 1.8vw}
+#items button{height:auto;display:grid;grid-template-columns:3vw minmax(0,1fr) auto;align-items:center;text-align:left;white-space:normal;line-height:1.2;padding:0 1.2vw;font-size:2.5vh}
+#items .done{background:var(--green);color:#fff;box-shadow:.5vh .5vh 0 var(--green-sh)}
+#items .c{font-size:2.2vh;padding-left:.8vw}
+#toast{position:fixed;left:50%;top:15vh;z-index:20;transform:translateX(-50%);background:var(--green);color:#fff;border:var(--bw) solid var(--ink);box-shadow:.5vh .5vh 0 var(--green-sh);padding:1.6vh 2vw;border-radius:1.8vh;font-size:3vh;font-weight:500;white-space:nowrap}
+#toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <div><h1>Dzikr <b>Pagi & Sore</b></h1><div class="date" id="today"></div></div>
+  <div class="prog"><div class="bar"><i id="pBar"></i></div><span id="pTxt"></span></div>
+  <div class="tabs"><button id="pagi">Pagi</button><button id="sore">Sore</button></div>
+</header>
+<main>
+  <div class="card">
+    <div class="top"><span class="title" id="title"></span><span class="no" id="no"></span></div>
+    <div class="arBox" id="arBox"><div class="ar" id="ar" lang="ar"></div></div>
+    <div class="arti" id="arti"><div id="idn"></div><div class="src" id="src"></div></div>
+  </div>
+  <div class="side">
+    <div class="tapBox"><button class="tap" id="tap"></button></div>
+    <div class="nav"><button id="prev">◀ Sebelum</button><button id="next">Sesudah ▶</button></div>
+  </div>
+</main>
+<footer>
+  <button class="pri" id="play">▶ Putar semua</button>
+  <button id="restart">↺ Dari awal</button>
+  <div><div class="pinfo"><span id="info"></span><span id="time"></span></div><div class="seek"><i id="sBar"></i></div></div>
+  <button id="artiBtn"></button>
+  <button id="openList">Daftar</button>
+</footer>
+<div id="list" hidden><div class="lh"><span id="lTitle"></span><button id="closeList">Tutup</button></div><div id="items"></div></div>
+<div id="toast" hidden></div>
+
+<script src="dzikr.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const autoSection = () => new Date().getHours() < 12 ? 'pagi' : 'sore';
+const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+
+let section = autoSection(), lastAuto = section, day = todayKey();
+let idx = 0, counts = {};
+let arti = load('dzikr-tv-arti', 'ya');
+const items = () => DZIKR[section];
+const store = () => 'dzikr-' + day + '-' + section;   // sama dengan versi HP
+const perFile = it => REPS[it.t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')] || 1;
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+// ---------- TAMPILAN ----------
+function render() {
+  const L = items(), it = L[idx], c = counts[idx] || 0, done = c >= it.n;
+  $('title').textContent = it.t;
+  $('no').textContent = 'Dzikr ' + (idx + 1) + ' dari ' + L.length;
+  $('ar').textContent = it.ar;
+  $('idn').textContent = it.idn;
+  $('src').textContent = it.src;
+  $('arti').style.display = arti === 'ya' ? '' : 'none';
+  $('artiBtn').textContent = arti === 'ya' ? 'Tutup arti' : 'Buka arti';
+  $('tap').innerHTML = c + '<small>' + (done ? '✓ Selesai' : 'dari ' + it.n + 'x') + '</small>';
+  $('tap').classList.toggle('done', done);
+  $('prev').disabled = idx === 0;
+  $('next').textContent = idx === L.length - 1 ? 'Selesai' : 'Sesudah ▶';
+  $('pagi').classList.toggle('on', section === 'pagi');
+  $('sore').classList.toggle('on', section === 'sore');
+  const total = L.reduce((s, x) => s + x.n, 0);
+  const got = L.reduce((s, x, i) => s + Math.min(counts[i] || 0, x.n), 0);
+  const pct = Math.round(got / total * 100);
+  $('pBar').style.width = pct + '%';
+  $('pTxt').textContent = pct + '%';
+  $('today').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  fit();
+  player();
+}
+// Huruf Arab dibuat sebesar mungkin selama seluruh bacaan muat tanpa digulir.
+function fit() {
+  const long = items()[idx].idn.length;
+  $('idn').style.fontSize = (long > 330 ? 2.4 : long > 180 ? 2.7 : 3.1) + 'vh';
+  const box = $('arBox').clientHeight - innerHeight * .01;
+  let lo = 2.5, hi = 12;
+  for (let k = 0; k < 9; k++) {
+    const m = (lo + hi) / 2;
+    $('ar').style.fontSize = m + 'vh';
+    if ($('ar').offsetHeight <= box) lo = m; else hi = m;
+  }
+  $('ar').style.fontSize = lo + 'vh';
+}
+let toastT;
+function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 3500); }
+const finish = () => toast('Alhamdulillah, dzikr ' + section + ' selesai');
+
+// ---------- HITUNG & PINDAH ----------
+let lockNext = 0;
+function tap() {
+  const n = items()[idx].n, c = counts[idx] || 0;
+  if (c >= n) return;
+  counts[idx] = c + 1;
+  save(store(), counts);
+  render();
+  // Selesai: fokus pindah ke Sesudah, jadi cukup menekan OK terus. Jeda singkat
+  // mencegah tekanan OK yang berlebih langsung melompati bacaan.
+  if (counts[idx] >= n) { lockNext = Date.now() + 800; $('next').focus(); }
+}
+function go(i) {
+  idx = i;
+  render();
+  if (active) seekTo(startOf(i));
+}
+$('tap').onclick = tap;
+$('prev').onclick = () => { if (idx > 0) go(idx - 1); if (idx === 0) $('next').focus(); };
+$('next').onclick = () => {
+  if (Date.now() < lockNext) return;
+  if (idx === items().length - 1) return finish();
+  const counting = (counts[idx] || 0) >= items()[idx].n && !playing();
+  go(idx + 1);
+  if (counting) $('tap').focus();
+};
+
+// ---------- SUARA: satu file per sesi, sama dengan Putar semua di HP ----------
+const au = new Audio();
+let active = false, loaded = '', pending = null, last = 0, wake = null;
+const segs = () => TIMELINE[section];
+const segAt = t => segs().find(s => t < s[2]) || segs()[segs().length - 1];
+const startOf = i => (segs().find(s => s[0] === i) || [0, 0])[1];
+const playing = () => active && !au.paused;
+function seekTo(t) {
+  if (loaded === section && au.readyState >= 1) { au.currentTime = t; last = t; pending = null; }
+  else pending = t;
+}
+function start(from) {
+  active = true;
+  if (loaded !== section) { loaded = section; last = 0; pending = from; au.src = 'audio/' + section + '.m4a'; }
+  else if (from !== null) seekTo(from);
+  const p = au.play();
+  if (p) p.catch(e => { if (e && e.name === 'NotAllowedError') toast('Suara ditolak browser, tekan OK sekali lagi'); });
+}
+function toggle() {
+  if (playing()) return au.pause();
+  const same = active && loaded === section && au.readyState >= 1 && segAt(au.currentTime)[0] === idx;
+  start(same ? null : startOf(idx));
+}
+function stop() { au.pause(); active = false; pending = null; }
+// Bacaan yang benar-benar diputar ikut dihitung; yang dilompati tidak.
+function credit(a, b) {
+  let ch = false;
+  segs().forEach(s => {
+    if (s[2] > a && s[2] <= b + .05) {
+      const it = items()[s[0]], c = Math.min(it.n, (s[3] + 1) * perFile(it));
+      if ((counts[s[0]] || 0) < c) { counts[s[0]] = c; ch = true; }
+    }
+  });
+  if (ch) save(store(), counts);
+  return ch;
+}
+au.onloadedmetadata = () => { if (pending !== null) { au.currentTime = last = pending; pending = null; } player(); };
+au.ontimeupdate = () => {
+  if (!active || pending !== null || loaded !== section || au.seeking) return;
+  const t = au.currentTime, ch = t > last && t - last < 2 && credit(last, t);
+  last = t;
+  const i = segAt(t)[0];
+  if (i !== idx) { idx = i; render(); } else if (ch) render(); else player();
+};
+au.onended = () => { credit(last, Infinity); active = false; render(); finish(); };
+au.onerror = () => { if (!active) return; stop(); loaded = ''; player(); toast('Rekaman gagal dimuat, periksa internet'); };
+au.onplay = au.onpause = () => { player(); awake(); };
+// Layar TV dijaga tetap menyala selama dzikr diputar (bila browser mendukung).
+function awake() {
+  if (playing() && !wake && navigator.wakeLock) {
+    wake = navigator.wakeLock.request('screen').then(l => { l.onrelease = () => { wake = null; }; return l; }).catch(() => { wake = null; });
+  } else if (!playing() && wake) { wake.then(l => l && l.release()); }
+}
+function player() {
+  const it = items()[idx], times = Math.ceil(it.n / perFile(it));
+  $('play').textContent = playing() ? '❚❚ Jeda' : active ? '▶ Lanjutkan' : '▶ Putar semua';
+  const ok = active && loaded === section && au.duration > 0;
+  const s = ok ? segAt(au.currentTime) : null;
+  $('info').textContent = ok ? 'Putaran ' + ((s[0] === idx ? s[3] : 0) + 1) + ' dari ' + times : active ? 'Memuat suara…' : 'Dengarkan dan ikuti bersama';
+  $('time').textContent = ok ? fmt(au.currentTime) + ' / ' + fmt(au.duration) : '';
+  $('sBar').style.width = ok ? au.currentTime / au.duration * 100 + '%' : 0;
+}
+$('play').onclick = toggle;
+$('restart').onclick = () => { idx = 0; start(0); render(); };
+$('artiBtn').onclick = () => { arti = arti === 'ya' ? 'tidak' : 'ya'; save('dzikr-tv-arti', arti); render(); };
+
+// ---------- SESI & HARI ----------
+function setSection(s) { stop(); section = s; idx = 0; day = todayKey(); counts = load(store(), {}); render(); }
+$('pagi').onclick = () => setSection('pagi');
+$('sore').onclick = () => setSection('sore');
+// TV sering dibiarkan menyala: pindah sesi sendiri saat waktunya berganti.
+function checkTime() {
+  if (playing()) return;
+  const a = autoSection();
+  if (a !== lastAuto || day !== todayKey()) { lastAuto = a; setSection(a); }
+}
+setInterval(checkTime, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkTime(); awake(); } });
+
+// ---------- DAFTAR ----------
+function openList() {
+  $('lTitle').textContent = 'Daftar dzikr ' + section;
+  $('items').innerHTML = items().map((it, i) => {
+    const c = counts[i] || 0, d = c >= it.n;
+    return '<button data-i="' + i + '" class="' + (d ? 'done' : '') + '"><span>' + (d ? '✓' : i + 1) + '</span><span>' + it.t + '</span><span class="c">' + c + '/' + it.n + '</span></button>';
+  }).join('');
+  $('list').hidden = false;
+  history.pushState({ list: 1 }, '');   // tombol Back di remote menutup daftar
+  $('items').children[idx].focus();
+}
+function hideList() { if ($('list').hidden) return; $('list').hidden = true; $('openList').focus(); }
+$('openList').onclick = openList;
+$('closeList').onclick = () => history.back();
+$('items').onclick = e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.i); history.back(); } };
+window.addEventListener('popstate', hideList);
+
+// ---------- REMOTE ----------
+// Panah memindahkan fokus ke tombol terdekat pada arah itu; OK menekan tombolnya.
+function move(dx, dy) {
+  const root = $('list').hidden ? document : $('list');
+  const all = Array.from(root.querySelectorAll('button')).filter(b => !b.disabled && b.offsetParent);
+  const cur = document.activeElement;
+  if (all.indexOf(cur) < 0) return $('play').focus();
+  const a = cur.getBoundingClientRect();
+  let best = null, score = Infinity;
+  all.forEach(b => {
+    if (b === cur) return;
+    const r = b.getBoundingClientRect();
+    const ahead = dx ? (dx > 0 ? r.left - a.right : a.left - r.right) : (dy > 0 ? r.top - a.bottom : a.top - r.bottom);
+    if (ahead < -2) return;
+    const off = dx ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right);
+    const mid = dx ? Math.abs((r.top + r.bottom - a.top - a.bottom) / 2) : Math.abs((r.left + r.right - a.left - a.right) / 2);
+    // Kiri/kanan tetap di baris yang sama; atas/bawah boleh menyerong.
+    if (dx && off > 0) return;
+    const sc = ahead + off * 2 + mid * .1;
+    if (sc < score) { score = sc; best = b; }
+  });
+  if (best) best.focus();
+}
+document.addEventListener('keydown', e => {
+  const k = e.key, dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (dir) { e.preventDefault(); move(dir[0], dir[1]); }
+  else if (k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause') { e.preventDefault(); toggle(); }
+  else if (k === 'MediaTrackNext' && idx < items().length - 1) go(idx + 1);
+  else if (k === 'MediaTrackPrevious' && idx > 0) go(idx - 1);
+  else if (k === 'Escape' && !$('list').hidden) history.back();
+});
+
+// ---------- MULAI ----------
+setSection(section);
+$('play').focus();
+window.addEventListener('resize', fit);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+window.addEventListener('load', () => setTimeout(fit, 600));
+</script>
+</body>
+</html>
